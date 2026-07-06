@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "API Restaurante",
+    "description": "Colección completa: autenticación, mesas y reservaciones. El token JWT se guarda automáticamente tras login/registro en la variable {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" },
+    { "key": "admin_token", "value": "" },
+    { "key": "mesa_id", "value": "" },
+    { "key": "reservacion_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Registrar cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana García\",\n  \"correo\": \"ana@email.com\",\n  \"password\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.data && data.data.token) {",
+                  "    pm.collectionVariables.set('token', data.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"ana@email.com\",\n  \"password\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.data && data.data.token) {",
+                  "    pm.collectionVariables.set('admin_token', data.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"carlos@email.com\",\n  \"password\": \"123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Perfil autenticado",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/auth/perfil"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mesas",
+      "item": [
+        {
+          "name": "Listar mesas (público)",
+          "request": { "method": "GET", "url": "{{base_url}}/mesas" }
+        },
+        {
+          "name": "Listar mesas con filtros",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/mesas?capacidad=4&disponibilidad=2026-07-10,20:00",
+              "host": ["{{base_url}}"],
+              "path": ["mesas"],
+              "query": [
+                { "key": "capacidad", "value": "4" },
+                { "key": "disponibilidad", "value": "2026-07-10,20:00" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener mesa por id",
+          "request": { "method": "GET", "url": "{{base_url}}/mesas/{{mesa_id}}" }
+        },
+        {
+          "name": "Crear mesa (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.data && data.data.mesa) {",
+                  "    pm.collectionVariables.set('mesa_id', data.data.mesa.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/mesas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": 12,\n  \"capacidad\": 4,\n  \"ubicacion\": \"Terraza\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar mesa (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/mesas/{{mesa_id}}",
+            "body": { "mode": "raw", "raw": "{\n  \"capacidad\": 6\n}" }
+          }
+        },
+        {
+          "name": "Desactivar mesa - soft delete (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/mesas/{{mesa_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservaciones",
+      "item": [
+        {
+          "name": "Crear reservación (cliente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data && data.data && data.data.reservacion) {",
+                  "    pm.collectionVariables.set('reservacion_id', data.data.reservacion.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/reservaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": {{mesa_id}},\n  \"fecha\": \"2026-07-15\",\n  \"hora\": \"20:00\",\n  \"numeroPersonas\": 4\n}"
+            }
+          }
+        },
+        {
+          "name": "Mis reservaciones (cliente)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/reservaciones/mis"
+          }
+        },
+        {
+          "name": "Listar todas las reservaciones (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/reservaciones?estado=pendiente",
+              "host": ["{{base_url}}"],
+              "path": ["reservaciones"],
+              "query": [{ "key": "estado", "value": "pendiente" }]
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado de reservación (admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "url": "{{base_url}}/reservaciones/{{reservacion_id}}/estado",
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"confirmada\"\n}" }
+          }
+        },
+        {
+          "name": "Cancelar reservación (cliente, solo propia)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/reservaciones/{{reservacion_id}}"
+          }
+        }
+      ]
+    }
+  ]
+}

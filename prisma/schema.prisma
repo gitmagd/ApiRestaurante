@@ -1,0 +1,78 @@
+// ============================================
+// Prisma Schema - API Restaurante
+// ============================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------
+// Usuario: clientes y administradores
+// ------------------------------------------------
+model Usuario {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @db.VarChar(100)
+  correo        String        @unique @db.VarChar(100)
+  password      String        @db.VarChar(255) // hash bcrypt
+  rol           Rol           @default(cliente)
+  activo        Boolean       @default(true)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  reservaciones Reservacion[]
+
+  @@map("usuarios")
+}
+
+// ------------------------------------------------
+// Mesa: mesas físicas del restaurante
+// ------------------------------------------------
+model Mesa {
+  id            Int           @id @default(autoincrement())
+  numero        Int           @unique
+  capacidad     Int
+  ubicacion     String?       @db.VarChar(100)
+  activa        Boolean       @default(true) // soft delete
+  createdAt     DateTime      @default(now()) @map("created_at")
+  reservaciones Reservacion[]
+
+  @@map("mesas")
+}
+
+// ------------------------------------------------
+// Reservacion: reservas realizadas por los clientes
+// ------------------------------------------------
+model Reservacion {
+  id             Int      @id @default(autoincrement())
+  fecha          DateTime @db.Date
+  hora           DateTime @db.Time
+  numeroPersonas Int      @map("numero_personas")
+  estado         Estado   @default(pendiente)
+  usuarioId      Int      @map("usuario_id")
+  mesaId         Int      @map("mesa_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  mesa    Mesa    @relation(fields: [mesaId], references: [id])
+
+  @@index([mesaId, fecha, hora])
+  @@index([usuarioId])
+  @@map("reservaciones")
+}
+
+enum Rol {
+  cliente
+  admin
+}
+
+enum Estado {
+  pendiente
+  confirmada
+  cancelada
+  finalizada
+}
